@@ -185,4 +185,24 @@ Multiple testing, over the 264 strategies of a run:
 
 ## Changes
 
-(none yet)
+- C1 (2026-11-29, while the download ran, before any price was loaded).
+  Details the text above left open, fixed now:
+  - Joint tests (Reality Check, SPA, Romano-Wolf, DSR, effective rank)
+    need one time grid. Hourly strategy returns are summed to UTC days;
+    a strategy before its first return counts as 0. Per-strategy tests
+    stay on each strategy's own bars.
+  - Posterior FDR needs the SR of a true strategy: annualized 1.0, in
+    daily units 1 / sqrt(365) = 0.052, on the daily grid.
+  - Bootstrap mean block length: the larger of the Politis-White
+    lengths of the returns and of the squared returns, so blocks keep
+    both serial correlation and volatility clustering. Same block length
+    for the joint tests: the median over strategies.
+  - Overlapping holding periods give MA(H-1) autocorrelation, not
+    AR(1). Test 2 uses the lag-1 autocorrelation as the paper does;
+    test 4 (bootstrap) does not depend on that assumption.
+- C2 (2026-11-29, same time, before any price was loaded). The text
+  says both "Benjamini-Hochberg at q = 5%" and "all tests one-sided at
+  2.5%". Resolved as: every correction (BH, BY, Holm, Romano-Wolf) runs
+  on one-sided p-values at 2.5%, the same convention as the naive
+  t > 1.96. BH at 5% on one-sided p-values is also reported, as a
+  looser version. Y uses 2.5%.

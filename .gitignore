@@ -8,3 +8,4 @@ logs/
 results_docker/
 logs_docker/
 docs/paper/*.pdf
+.DS_Store

@@ -1,0 +1,7 @@
+DIFFERS paper_tests_summary.csv: all_gross: text differs
+DIFFERS summary.csv: all_gross: text differs
+DIFFERS tests_all_gross.csv: garch_alpha: max relative difference 5.77e-02
+DIFFERS tests_all_net.csv: garch_alpha: max relative difference 4.45e-02
+DIFFERS tests_surv_gross.csv: garch_alpha: max relative difference 3.97e-01
+DIFFERS tests_surv_net.csv: garch_alpha: max relative difference 5.51e-01
+26 of 32 files identical

@@ -361,17 +361,21 @@ def p_value_bootstrap(
     n_reps: int = 2000,
     seed: int = 0,
     block: Optional[float] = None,
+    kind: str = "percentile",
 ) -> float:
     """
     One-sided p-value of H0: SR = 0 from the stationary bootstrap.
-
-    The resampled SR* minus the estimate approximates the estimate minus
-    the true SR, so p = P*[SR* - SR_hat >= SR_hat] (basic bootstrap).
 
     :param r: returns
     :param n_reps: number of resamples
     :param seed: random seed
     :param block: mean block length; Politis-White if None
+    :param kind: "percentile" (docs/01): the resampled SR* minus the
+        estimate approximates the estimate minus the true SR, so
+        p = P*[SR* - SR_hat >= SR_hat]; its smallest value is
+        1 / (n_reps + 1). "se" (docs/01, C3): z-test with the bootstrap
+        standard error, p = 1 - Phi(SR_hat / sd(SR*)), which has no such
+        floor and is the one used inside multiple-testing corrections.
     :return: p-value
     """
     r = np.asarray(r, dtype=float)
@@ -380,6 +384,9 @@ def p_value_bootstrap(
     rng = np.random.default_rng(seed)
     sr_hat = r.mean() / r.std(ddof=1)
     sr_star = bootstrap_sr(r, n_reps, block, rng)
+    if kind == "se":
+        se = sr_star.std(ddof=1)
+        return float(1 - scipy.stats.norm.cdf(sr_hat / se))
     # The +1 terms keep the p-value above zero (Davison, Hinkley 1997).
     n_extreme = np.sum(sr_star - sr_hat >= sr_hat)
     return float((n_extreme + 1) / (n_reps + 1))

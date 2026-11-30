@@ -177,7 +177,7 @@ def find_stablecoins(
     :return: set of base assets
     """
     near = (daily["close"] - 1).abs() <= band
-    frac = near.groupby(daily["base"]).mean()
+    frac = near.groupby(daily["base"], observed=True).mean()
     return set(frac[frac >= share].index)
 
 
@@ -219,6 +219,21 @@ def _wide(long: pd.DataFrame, col: str, index: pd.DatetimeIndex) -> pd.DataFrame
     codes = long["coin"].cat.codes.to_numpy()
     arr[rows[keep], codes[keep]] = long[col].to_numpy()[keep]
     return pd.DataFrame(arr, index=index, columns=coins)
+
+
+def _ffill_within_life(close_raw: pd.DataFrame) -> pd.DataFrame:
+    """
+    Carry the last close over bars without trading, but not past the last
+    bar of the coin segment (a dead coin has no price afterwards).
+
+    :param close_raw: bar x coin closes, NaN where there is no bar
+    :return: filled closes
+    """
+    has = close_raw.notna().to_numpy()
+    n = len(has)
+    last_pos = n - 1 - has[::-1].argmax(axis=0)
+    after_end = np.arange(n)[:, None] > last_pos[None, :]
+    return close_raw.ffill().mask(after_end)
 
 
 def daily_eligibility(
@@ -277,14 +292,7 @@ def build_daily(
     traded = close_raw.notna()
     ret = _wide(long, "ret", index)
     qvol = _wide(long, "qvol", index)
-    close = close_raw.ffill()
-    # Do not carry a price past the segment's last bar.
-    last = close_raw.apply(pd.Series.last_valid_index)
-    after_end = pd.DataFrame(
-        index[:, None] > last.to_numpy()[None, :],
-        index=index, columns=close.columns,
-    )  # fmt: skip
-    close = close.mask(after_end)
+    close = _ffill_within_life(close_raw)
     surv = (
         long.groupby("coin", observed=True)["is_survivor"]
         .first()
@@ -317,13 +325,7 @@ def build_hourly(
     traded = close_raw.notna()
     ret = _wide(long, "ret", index)
     qvol = _wide(long, "qvol", index)
-    close = close_raw.ffill()
-    last = close_raw.apply(pd.Series.last_valid_index)
-    after_end = pd.DataFrame(
-        index[:, None] > last.to_numpy()[None, :],
-        index=index, columns=close.columns,
-    )  # fmt: skip
-    close = close.mask(after_end)
+    close = _ffill_within_life(close_raw)
     prev_day = index.floor("D") - pd.Timedelta(1, "D")
     missing = set(close.columns) - set(daily.close.columns)
     if missing:

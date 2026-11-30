@@ -206,3 +206,16 @@ Multiple testing, over the 264 strategies of a run:
   on one-sided p-values at 2.5%, the same convention as the naive
   t > 1.96. BH at 5% on one-sided p-values is also reported, as a
   looser version. Y uses 2.5%.
+- C3 (2026-11-29, after a smoke run of the daily strategies with 200
+  resamples, before the hourly data or the full run). With R
+  resamples, the test 4 p-value cannot go below 1 / (R + 1): 0.0005 for
+  R = 2,000. Holm's first threshold for 264 tests is
+  0.025 / 264 = 0.000095, so test 4 could never pass Holm, and could
+  pass BH only in blocks of tied p-values, whatever the data. The smoke
+  run showed exactly this (BH on test 4 passed 46 strategies in one set
+  and 0 in the others, all tied at the floor). Change: test 4 is
+  reported both ways. The pre-registered percentile p-value is kept for
+  single tests. Inside every multiple-testing correction, test 4 uses a
+  z-test with the bootstrap standard error of the SR,
+  p = 1 - Phi(SR / sd(SR*)), same resamples and block length. No other
+  test or count is changed.

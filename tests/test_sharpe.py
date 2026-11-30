@@ -171,6 +171,18 @@ def test_bootstrap_power() -> None:
     assert szshar.p_value_bootstrap(r, n_reps=500) < 0.01
 
 
+def test_bootstrap_se_matches_iid_formula() -> None:
+    # iid normal returns: the bootstrap SE z-test should give about the
+    # naive p-value, and can go far below 1 / (n_reps + 1).
+    rng = np.random.default_rng(11)
+    r = rng.standard_normal(5000) + 0.08
+    p_se = szshar.p_value_bootstrap(r, n_reps=2000, block=1.0, kind="se")
+    m = szshar.get_moments(r)
+    p_naive = 1 - scipy.stats.norm.cdf(szshar.naive_t(m))
+    assert p_se < 1 / 2001
+    assert math.log(p_se) == pytest.approx(math.log(p_naive), rel=0.15)
+
+
 def test_expected_max_sr_matches_simulation() -> None:
     rng = np.random.default_rng(7)
     K, var = 100, 0.01

@@ -5,3 +5,6 @@ __pycache__/
 data/
 *.log.tmp
 logs/
+results_docker/
+logs_docker/
+docs/paper/*.pdf

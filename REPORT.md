@@ -4,8 +4,9 @@
 2019 to 2026, tested with the usual t-test and with the corrections of
 López de Prado and co-authors (2025, 2026).
 
-Renuka Oladri, 2026-11-29. Plan committed before any data
-(`docs/01-preregistration.md`, commit 2caa341).
+Renuka Oladri, 2026-11-29, validation added 2026-11-30. Plans
+committed before their data (`docs/01-preregistration.md`, commit
+2caa341; `docs/05-validation.preregistered.md`, commit 778e590).
 
 ## Summary
 
@@ -28,6 +29,13 @@ Renuka Oladri, 2026-11-29. Plan committed before any data
   strategies look good.** Survivors only: 105 instead of 122 pass
   (gross), 33 instead of 45 (net). The low-volatility result halves,
   the low-volume result grows.
+- **The two surviving ideas hold up in two checks written down in
+  advance.** With each coin's real estimated bid-ask spread as a cost,
+  all 12 stay profitable (net SR 1.05 to 1.65 a year). On Coinbase,
+  another exchange with its own coins and volumes, all 12 are positive
+  and 10 pass Holm. The search-adjusted probability that the best one is
+  a false discovery (López de Prado and Fabozzi 2026) is at most 1.2%
+  before Coinbase and 0.006% after.
 
 So in the format of the plan: **X = 122 of N = 264 pass
 with the usual test; Y = 114 survive the pre-registered correction
@@ -232,6 +240,48 @@ Full table with every test and run: `docs/03-results.md`.
   and were not measured. The low-volatility result needs dead coins; it
   is gone on survivors.
 
+### 5.8 The methods in the full 2026 papers give the same counts
+
+Added after the results, once the full texts were available
+(`docs/03-results.md` section 10).
+
+- Every strategy's tail index is below 4 (median 3.1), so by this
+  measure none has a finite fourth moment.
+- The Newey-West Sharpe test of López de Prado and Porcu (2026) and the
+  fractional Sharpe ratio of their GARCH paper (p = 1.25 by the paper's
+  own rule) pass 49 to 50 strategies after costs, 31 to 33 after BH and
+  11 after Holm: within 5 of the naive counts.
+- Search-adjusted FDR (López de Prado and Fabozzi 2026, Section 7) for
+  the selected strategy (low volume, 7 days, z = 5.46): null probability
+  0.0006% to 1.2% over 24 stated models. Their approval cutoff for a 10%
+  error in the strictest model is z = 4.04; 6 strategies clear it.
+
+### 5.9 Real spreads and a second exchange
+
+Pre-registered before their data (`docs/05`); results in
+`docs/03-results.md` sections 11 and 12.
+
+![The 12 survivors with real spreads and on Coinbase](results/fig_validation.png)
+
+- **Spreads.** Each coin's spread estimated every day from its past 30
+  daily bars (EDGE, Ardia, Guidotti, Kroencke 2024). Check against
+  Binance quotes for 499 listed pairs: rank correlation 0.47, EDGE about
+  twice the instant quote (29 vs 14 bp), so these costs are on the high
+  side. The low-volume long leg pays a median 33.5 bp.
+- Result: costs triple (7.2 bp a day instead of 2.3 for the best
+  strategy), all 12 keep SR > 0 (1.05 to 1.65 a year) and pass the
+  Newey-West test; 5 of the 204 daily strategies pass Holm. All 1-day
+  reversal strategies lose (best -1.67).
+- **Coinbase.** 497 USD products, 98 delisted, from 2020-09-17 (35 coins
+  on a median day). Same Binance code.
+- Result: all 12 have SR > 0, 10 pass Holm over the 12. The selected
+  strategy: SR 1.90 (Binance 2.02), p = 6e-7. Low volatility is stronger
+  on Coinbase than on Binance (all 7, mean 2.0 vs 1.4), so two
+  predictions (weaker `VOL`, shrinkage on average) fail in the good
+  direction. The 28-day low-volume variants halve (1.86 to 0.84).
+- How sure: Coinbase covers the same days and many of the same coins,
+  so it confirms the rules on another coin list, not in another period.
+
 ## 6. Predictions written before the data
 
 | | Prediction | Result |
@@ -241,6 +291,14 @@ Full table with every test and run: `docs/03-results.md`.
 | P3 | GARCH condition fails for most hourly strategies | 60 of 60. Holds |
 | P4 | Survivors raise the count (Z > 0) | Z = -17. Fails. Directions for momentum (up) and volatility (down) hold |
 | P5 | No hourly reversal passes after costs | 0 of 60. Holds |
+| S1 | Low-volume long leg spread above 30 bp | 33.5 bp. Holds |
+| S2 | At least 6 of 12 stay positive with real spreads | 12 of 12. Holds |
+| S3 | No 1-day reversal positive with real spreads | 0. Holds |
+| V1 | Selected strategy passes on Coinbase | SR 1.90, p = 6e-7. Holds |
+| V2 | At least 8 of 12 positive on Coinbase, 1 passes Holm | 12, 10. Holds |
+| V3 | Low volatility weaker on Coinbase | Stronger in all 7. Fails |
+| V4 | Average Sharpe shrinks on Coinbase | 1.67 vs 1.55. Fails |
+| V5 | Search-adjusted null probability below 10% after Coinbase | 0.006% at most. Holds |
 
 ## 7. Lessons
 
@@ -258,21 +316,27 @@ Full table with every test and run: `docs/03-results.md`.
 
 ## 8. Limits and next steps
 
-- **Papers not read in full.** SSRN blocked automated access. Formula
-  (22) is taken from the authors' code, and the López de Prado and
-  Fabozzi (2026) search-adjusted FDR estimator is not reproduced. Next:
-  read the PDFs and add that estimator.
-- **USDT pairs on one exchange.** Coins that only traded against BTC
-  are missing; 2017 and 2018 are out of the sample.
-- **Costs.** 10 bp per unit traded, no spread, no borrowing. The
-  survivors' break-even costs (85 bp and up) leave room, but low-volume
-  coins may have spreads near that.
-- **Null zoo** is a check added after the results; it keeps each
-  strategy's slow changes in mean, which is part of why tests look
-  oversized. A null with a fixed mean would be the next comparison.
-- **Next:** out-of-sample on a second exchange (Coinbase, which keeps
-  delisted products, as in factor_mirage), with the 12 survivors
-  pre-registered.
+- **Borrowing.** The short legs need margin or futures; borrowing cost
+  is not included. Spreads and the 10 bp fee are.
+- **Spread estimates.** EDGE is about twice the instant quoted spread on
+  listed coins (rank correlation 0.47). Dead coins have no quotes to
+  check against.
+- **Not a new period.** Coinbase covers the same days, and many coins
+  trade on both exchanges. The low-volume direction on Coinbase was
+  already known from the factor_mirage project, so V1 was not blind.
+- **USDT pairs on one main exchange.** Coins that only traded against
+  BTC are missing; 2017 and 2018 are out of the sample.
+- **Diagnostics after the results.** The null zoos, the one-bar skip,
+  the break-even costs and the paper methods of section 5.8 were added
+  after seeing the results and are labelled as such. The null zoo keeps
+  each strategy's slow changes in mean, part of why tests look
+  oversized; a fixed-mean null would be the next comparison.
+- **Search-adjusted FDR inputs.** The prior null share and the true SR
+  are not estimated; the result is reported over a stated range of them,
+  as López de Prado and Fabozzi (2026, eq. 51) recommend.
+- **Next:** a test in a new period. Fix the 12 strategies now and
+  measure them from 2026-11-01 onward; with daily data, about a year is
+  needed for a z of 2 at SR 2.
 
 ## How to reproduce
 
@@ -304,6 +368,14 @@ Every number above is in `results/`. Tests: `pytest`.
   Ratio", SSRN 5520741.
 - López de Prado, Porcu, Zoonekynd, Engle (2026), "Signal-to-Noise Ratio
   Inference under Volatility Clustering and Heavy Tails", SSRN 6568702.
+- López de Prado, Porcu (2026), "On the Asymptotic Distribution of the
+  Sharpe Ratio under Weak Dependence and Non-Gaussian Returns", SSRN
+  6738258.
+- Ardia, Guidotti, Kroencke (2024), "Efficient Estimation of Bid-Ask
+  Spreads from Open, High, Low, and Close Prices", Journal of Financial
+  Economics, doi 10.1016/j.jfineco.2024.103916.
+- Newey, West (1994), "Automatic Lag Selection in Covariance Matrix
+  Estimation", Review of Economic Studies 61(4).
 - Moskowitz, Ooi, Pedersen (2012), "Time Series Momentum", JFE 104(2).
 - Politis, Romano (1994), JASA 89(428). Politis, White (2004),
   Econometric Reviews 23(1).

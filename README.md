@@ -31,12 +31,20 @@ Survivors only (476 coins listed today):
 - Low-volatility premium halves (SR 1.10 to 0.55 a year); low-volume
   premium grows (0.88 to 1.02).
 
+Validation, written down before its data (`docs/05`):
+- Real bid-ask spreads (EDGE estimator, checked against Binance quotes):
+  costs triple, all 12 survivors keep net SR 1.05 to 1.65 a year.
+- Coinbase (497 USD products, 98 delisted): all 12 positive, 10 pass
+  Holm; the best strategy has SR 1.90 vs 2.02 on Binance.
+- Search-adjusted false discovery probability of the best strategy
+  (López de Prado and Fabozzi 2026): at most 1.2% before Coinbase,
+  0.006% after.
+
 ## Limitation
 
-- The full texts of the 2026 papers were not read (SSRN blocks
-  automated access). Formula (22) comes from the authors' public code;
-  the López de Prado and Fabozzi (2026) search-adjusted FDR estimator is
-  not reproduced.
+- Short-sale borrowing costs are not included.
+- Coinbase covers the same days as Binance, so it is not a test in a
+  new period.
 
 ## Layout
 
@@ -46,15 +54,19 @@ Survivors only (476 coins listed today):
 | `docs/00-literature_review.md` | Papers used, how each was read (code, abstract), what is new |
 | `docs/01-preregistration.md` | Zoo, tests, headline numbers and predictions, committed before any price data; changes C1 to C3 logged |
 | `docs/02-data.md` | Source, cleaning counts, universes, limits |
-| `docs/03-results.md` | Every test in every run, predictions, and the diagnostics added after the results (D1 to D3) |
+| `docs/03-results.md` | Every test in every run, predictions, diagnostics (D1 to D3), paper methods, spread and Coinbase results |
+| `docs/05-validation.preregistered.md` | Coinbase and spread-cost predictions, committed before that data |
+| `docs/paper/` | Full texts of the three 2026 papers (local only, not in git: copyrighted; get them from SSRN 6568702, 6738258, 6450418) |
 | `src/sharpe_zoo/binance.py` | Download every USDT pair, delisted included, daily and hourly |
 | `src/sharpe_zoo/panel.py` | Cleaning rules, coin segments, eligibility, survivor universes |
 | `src/sharpe_zoo/zoo.py` | The 264 strategies and the portfolio engine |
-| `src/sharpe_zoo/sharpe.py` | Naive t, 2025 variance, GARCH formula (22), stationary bootstrap, DSR, oFDR |
+| `src/sharpe_zoo/sharpe.py` | Naive t, 2025 variance, GARCH formula (4.15), Newey-West and fractional Sharpe tests, stationary bootstrap, DSR, oFDR |
 | `src/sharpe_zoo/multitest.py` | BH, BY, Holm, Reality Check, SPA, Romano-Wolf |
-| `scripts/` | One script per step: download, run_zoo, analyze, plot; diagnostics null_zoo, diag_skip, diag_dsr, diag_breakeven, diag_drift (not pre-registered) |
+| `src/sharpe_zoo/sfdr.py` | Search-adjusted FDR of a selected strategy (López de Prado and Fabozzi 2026, Section 7) |
+| `src/sharpe_zoo/coinbase.py` | Coinbase history for all USD products, delisted included |
+| `scripts/` | One script per step: download, run_zoo, analyze, plot; diagnostics null_zoo, diag_*, paper_tests (not pre-registered); validation download_validation, spread_costs, coinbase_validation |
 | `results/` | Every number in the report: `summary.csv`, `tests_*.csv`, `null_zoo*.csv`, figures |
-| `tests/` | 33 known-answer tests, including the 2025 paper's own numbers |
+| `tests/` | 50 known-answer tests, including the 2025 paper's numbers and the 2026 FDR paper's Tables 5 to 7 |
 
 ## How to run
 
@@ -68,7 +80,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 ./run_all.sh
 ```
 
-The first run downloads about 700 MB from Binance (about 45 minutes).
+The first run downloads about 750 MB from Binance and Coinbase (about an hour).
 Or with Docker (Python 3.13.9, same versions as `requirements.txt`):
 
 ```bash

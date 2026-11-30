@@ -234,3 +234,152 @@ Romano-Wolf but not Holm.
 | P3 | D <= 0 for more than half the hourly strategies | 60 of 60 | Holds |
 | P4 | Survivors raise `MOM`, lower `VOL`, so Z > 0 | `MOM` -0.10 to 0.00, `VOL` 1.10 to 0.55, but Z = -17 | Fails on Z |
 | P5 | No `HREV` passes BH after 10 bp | 0 of 60 | Holds |
+
+## 10. Methods from the full 2026 papers (added after the results, docs/01 C5)
+
+`results/paper_tests_*.csv`, `results/sfdr_*.csv`,
+`scripts/paper_tests.py`.
+
+- Formula (22) of the authors' code is equation (4.15) of López de
+  Prado, Porcu, Zoonekynd, Engle (2026), term by term.
+- Hill tail index (top 5% of |returns|): below 4 for all 264 strategies
+  in every run (median 3.1, minimum 2.46). By this measure no strategy
+  has a finite fourth moment, a stronger statement than the GARCH
+  condition (144 of 264).
+- Fractional Sharpe test (their Section 6). The paper's rule (one p for
+  all strategies, 2p below the smallest tail index minus 0.5) gives
+  p = 1.25.
+
+| Test, net of 10 bp, all coins | Alone | BH | Holm |
+| :-- | --: | --: | --: |
+| Naive t | 45 | 31 | 10 |
+| 2025 test | 49 | 31 | 10 |
+| Newey-West (López de Prado, Porcu 2026) | 50 | 31 | 11 |
+| Fractional, p = 1.25 | 49 | 33 | 11 |
+| Fractional, p = 1.5 | 49 | 33 | 11 |
+| Fractional, p = 1.75 | 50 | 32 | 11 |
+
+- Same picture on survivors (35, 14, 5 for Newey-West) and gross (124,
+  113, 73). Changing how the scale or the variance of the SR is
+  estimated changes no count by more than 5 here.
+
+Search-adjusted FDR of the selected strategy (López de Prado and Fabozzi
+2026, Section 7). Selected = highest Newey-West z. Model set: K = 264 or
+20 (effective number), prior null share 0.5, 0.75, 0.9, true SR 0.5 or
+1.0 a year (24 models). Mean correlation between strategies 0.063.
+
+| Run | Selected | z | Null probability, threshold event (eq. 44, 46) | Exact-score posterior (eq. 45, 53) | Cutoff for 10%, worst model | Strategies above it |
+| :-- | :-- | --: | :-- | :-- | --: | --: |
+| All, net | `VLM_L7d_H1d_all_q5` | 5.46 | 0.0006% to 0.92% | 0.001% to 1.2% | 4.04 | 6 |
+| Survivors, net | `VLM_L7d_H1d_all_q5` | 4.72 | 0.002% to 2.8% | 0.01% to 39% | 4.06 | 3 |
+| All, gross | `HREV_L1h_H1h_all_q10` | 37.4 | below 1e-21 | below 1e-21 | 4.04 | 68 |
+
+- The 39% is the shared-status model (all 264 variants true or false
+  together), prior null share 0.9, true SR 0.5 a year: on survivors the
+  best strategy alone does not settle the question under the strictest
+  model.
+- Under independent statuses the cutoff for 10% is often below any z
+  (the winner of a large search with a 10% or higher prior of genuine
+  candidates is rarely null), as the paper notes; the shared-status
+  model sets the 4.04.
+- The six above 4.04 (all coins, net): `VLM_L7d_H1d_all_q5` 5.46,
+  `VOL_L91d_H1d_top100_q10` 5.36, `VLM_L28d_H1d_all_q5` 5.23,
+  `VLM_L7d_H1d_all_q10` 5.06, `VOL_L91d_H7d_top100_q10` 4.73,
+  `VLM_L28d_H1d_all_q10` 4.63.
+
+## 11. Real spread costs (pre-registered in docs/05, part B)
+
+`results/spread_costs.csv`, `results/spread_summary.csv`,
+`results/spread_check.csv`, `scripts/spread_costs.py`.
+
+- Estimator check: EDGE on the last 30 daily bars vs Binance quoted
+  spreads at 2026-11-30 16:48 UTC, 499 listed pairs. Rank correlation
+  0.47; median EDGE 29.1 bp, median quoted 13.8 bp (ratio 1.99). EDGE
+  measures the spread paid over a day, the quote is one instant, so the
+  costs below are likely on the high side.
+- Median EDGE spread of eligible coins: 28.7 bp. In the long leg of
+  `VLM_L7d_H1d_all_q5`: median 33.5 bp, mean 39.6 bp.
+- 18 coin segments had no estimate on any day and took the day's median
+  (change S-C1).
+
+The 12 Romano-Wolf strategies, all coins, cost = |trade| x (spread / 2 +
+10 bp):
+
+| Strategy | Net SR, 10 bp | Net SR, spreads | Cost a day, 10 bp | Cost a day, spreads | Newey-West z |
+| :-- | --: | --: | --: | --: | --: |
+| `VLM_L7d_H1d_all_q5` | 2.02 | 1.56 | 2.3 bp | 7.2 bp | 4.24 |
+| `VLM_L28d_H1d_all_q5` | 1.86 | 1.65 | 1.0 bp | 3.2 bp | 4.63 |
+| `VLM_L7d_H1d_all_q10` | 1.83 | 1.32 | 3.2 bp | 9.9 bp | 3.62 |
+| `VOL_L91d_H1d_top100_q10` | 1.76 | 1.61 | 1.8 bp | 5.0 bp | 4.91 |
+| `VLM_L28d_H1d_all_q10` | 1.71 | 1.46 | 1.4 bp | 4.6 bp | 3.93 |
+| `VOL_L91d_H7d_top100_q10` | 1.66 | 1.56 | 1.0 bp | 2.9 bp | 4.45 |
+| `VLM_L7d_H7d_all_q5` | 1.44 | 1.15 | 1.4 bp | 4.5 bp | 3.20 |
+| `VOL_L91d_H1d_all_q10` | 1.31 | 1.13 | 1.4 bp | 4.1 bp | 3.28 |
+| `VOL_L91d_H28d_top100_q10` | 1.31 | 1.24 | 0.6 bp | 1.8 bp | 3.27 |
+| `VOL_L91d_H1d_top100_q5` | 1.30 | 1.13 | 1.6 bp | 4.4 bp | 3.00 |
+| `VOL_L91d_H1d_all_q5` | 1.27 | 1.08 | 1.1 bp | 3.4 bp | 2.98 |
+| `VOL_L91d_H7d_all_q10` | 1.16 | 1.05 | 0.8 bp | 2.4 bp | 2.99 |
+
+- All 204 daily strategies with spread costs, Newey-West test: all coins
+  34 pass alone, 22 BH, 5 Holm (`VLM_L7d_H1d_all_q5`,
+  `VLM_L28d_H1d_all_q5`, `VLM_L28d_H1d_all_q10`,
+  `VOL_L91d_H1d_top100_q10`, `VOL_L91d_H7d_top100_q10`); survivors 26,
+  6, 3 (all `VLM`).
+- 1-day reversal: best net SR with spreads -1.67 a year; none positive.
+
+| ID | Prediction | Result | Verdict |
+| :-- | :-- | :-- | :-- |
+| S1 | Median spread in the `VLM` long leg above 30 bp | 33.5 bp | Holds |
+| S2 | At least 6 of 12 keep SR > 0, at least 1 passes Newey-West | 12 of 12, all 12 pass | Holds |
+| S3 | No 1-day `REV` with SR > 0 | best -1.67 | Holds |
+
+## 12. Coinbase (pre-registered in docs/05, part A)
+
+`results/coinbase_*.csv`, `scripts/coinbase_validation.py`.
+
+- 497 USD products (98 delisted), 512,401 daily bars after dropping
+  10,602 zero-volume bars, 482 coin segments, 9 stablecoins.
+- 464 coins ever eligible, 81 of them delisted. First day with 20
+  eligible coins: 2020-09-17 (Binance: 2019-02-15). Median 35 coins a
+  day, so `top100` is the same as `all` most days.
+- Same days as Binance for 2020-2026, and most coins trade on both: this
+  tests the rules on another exchange's coin list and volumes, not in
+  another period.
+
+The 12, net of 10 bp, all coins:
+
+| Strategy | SR Binance | SR Coinbase | z Coinbase | Holm (12) |
+| :-- | --: | --: | --: | :-- |
+| `VLM_L7d_H1d_all_q5` | 2.02 | 1.90 | 4.86 | yes |
+| `VLM_L7d_H7d_all_q5` | 1.44 | 1.01 | 2.52 | yes |
+| `VLM_L7d_H1d_all_q10` | 1.83 | 1.45 | 3.83 | yes |
+| `VLM_L28d_H1d_all_q5` | 1.86 | 0.84 | 2.15 | no |
+| `VLM_L28d_H1d_all_q10` | 1.71 | 0.83 | 1.99 | no |
+| `VOL_L91d_H1d_all_q5` | 1.27 | 2.19 | 5.72 | yes |
+| `VOL_L91d_H1d_all_q10` | 1.31 | 2.10 | 5.05 | yes |
+| `VOL_L91d_H7d_all_q10` | 1.16 | 1.57 | 3.87 | yes |
+| `VOL_L91d_H1d_top100_q5` | 1.30 | 2.11 | 5.45 | yes |
+| `VOL_L91d_H1d_top100_q10` | 1.76 | 2.34 | 6.03 | yes |
+| `VOL_L91d_H7d_top100_q10` | 1.66 | 1.87 | 4.52 | yes |
+| `VOL_L91d_H28d_top100_q10` | 1.31 | 1.88 | 4.56 | yes |
+
+| ID | Prediction | Result | Verdict |
+| :-- | :-- | :-- | :-- |
+| V1 | Selected strategy SR > 0, p < 2.5% | SR 1.90, p = 6e-7 | Holds |
+| V2 | At least 8 of 12 SR > 0, at least 1 passes Holm | 12 of 12, 10 pass Holm | Holds |
+| V3 | At least 5 of 7 `VOL` weaker on Coinbase | 0 of 7; all stronger | Fails |
+| V4 | Mean SR lower on Coinbase | 1.67 vs 1.55 | Fails |
+| V5 | Null probability after the Coinbase update below 10% for every model | at most 0.006% | Holds |
+
+- V3 and V4 fail in the good direction: the low-volatility strategies
+  are stronger on Coinbase, and there is no shrinkage on average. The
+  `VLM` variants with a 28-day look-back do shrink (1.86 to 0.84).
+- Not pre-registered, from the same run (`results/coinbase_tests.csv`):
+  - Survivorship on Coinbase moves the same way as on Binance: `VOL`
+    mean net SR 1.41 all coins vs 1.13 survivors; `VLM` 0.28 vs 0.53.
+  - Short-term reversal passes on Coinbase at 10 bp (24 of 48 `REV`,
+    mean net SR 1.06) but not on Binance. Coinbase's fees for most
+    accounts are well above 10 bp, and section 6 showed reversal profits
+    on Binance are mostly bid-ask bounce, so this is not read as a
+    finding.
+  - Momentum loses on Coinbase too (mean net SR -1.65).

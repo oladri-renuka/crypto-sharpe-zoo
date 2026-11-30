@@ -174,12 +174,85 @@ def null_zoo() -> None:
     plt.close(fig)
 
 
+def validation() -> None:
+    """
+    The 12 strategies that pass Romano-Wolf after costs on Binance: net SR
+    at 10 bp, with real spread costs, and on Coinbase at 10 bp.
+    """
+    path = RES / "coinbase_twelve.csv"
+    if not path.exists():
+        return
+    cb = pd.read_csv(path, index_col=0)
+    sp = pd.read_csv(RES / "spread_costs.csv", index_col=[0, 1]).loc["all"]
+    cb = cb.sort_values("sr_binance")
+    y = np.arange(len(cb))
+    GREEN = "#1baf7a"
+    fig, ax = plt.subplots(figsize=(7.0, 4.4), layout="constrained")
+    ax.hlines(
+        y,
+        0,
+        cb[["sr_binance", "sr_coinbase"]].max(axis=1),
+        color=GRID,
+        linewidth=1,
+    )
+    ax.scatter(
+        cb["sr_binance"],
+        y,
+        s=42,
+        color=BLUE,
+        zorder=3,
+        edgecolor=SURFACE,
+        linewidth=1.5,
+        label="Binance, 10 bp",
+    )
+    ax.scatter(
+        sp.loc[cb.index, "sr_ann_spread"],
+        y,
+        s=42,
+        color=GREEN,
+        zorder=3,
+        edgecolor=SURFACE,
+        linewidth=1.5,
+        marker="s",
+        label="Binance, real spreads + 10 bp",
+    )
+    ax.scatter(
+        cb["sr_coinbase"],
+        y,
+        s=42,
+        color=ORANGE,
+        zorder=3,
+        edgecolor=SURFACE,
+        linewidth=1.5,
+        marker="D",
+        label="Coinbase, 10 bp",
+    )
+    ax.axvline(0, color=INK2, linewidth=0.8)
+    ax.set_yticks(y, cb.index)
+    ax.set_xlabel("Net annualized Sharpe ratio")
+    ax.xaxis.grid(True, color=GRID, linewidth=0.8)
+    ax.set_axisbelow(True)
+    ax.legend(
+        frameon=False,
+        loc="upper center",
+        bbox_to_anchor=(0.4, -0.12),
+        ncol=3,
+        fontsize=8,
+    )
+    ax.set_title(
+        "The 12 survivors: real spread costs and a second exchange", loc="left"
+    )
+    fig.savefig(RES / "fig_validation.png", dpi=200)
+    plt.close(fig)
+
+
 def main() -> None:
     summary = pd.read_csv(RES / "summary.csv", index_col=0)
     for kind in ["gross", "net"]:
         funnel(summary, kind)
     sr_by_family()
     null_zoo()
+    validation()
 
 
 if __name__ == "__main__":

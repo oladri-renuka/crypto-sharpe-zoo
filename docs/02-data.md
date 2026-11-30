@@ -71,3 +71,23 @@
   delistings some days ahead, so an investor who reads announcements
   could sell near these prices. A backtest that misses the
   announcement would do worse.
+
+## Data added for the validation (docs/05)
+
+- **Binance daily open/high/low/close**, same 748 pairs, same end date,
+  downloaded 2026-11-30 (`data/raw/1d_ohlc/`, `binance.get_ohlc_daily`).
+  Used only for spread estimates.
+- **Binance quoted spreads**: one snapshot of `/api/v3/ticker/bookTicker`
+  at 2026-11-30 16:48 UTC (`data/raw/bookTicker.json`). Listed pairs
+  only. Used only to check the spread estimator.
+- **Spread estimates**: EDGE (Ardia, Guidotti, Kroencke 2024, Journal of
+  Financial Economics) with the authors' package `bidask` 2.1.0 (MIT
+  license, code read before use), 30-day rolling window on daily bars.
+- **Coinbase**: Coinbase Exchange public API
+  (`api.exchange.coinbase.com`), product list fetched 2026-11-30: 497
+  USD products, 399 online and 98 delisted. Daily candles to
+  2026-10-31, 497 files, no request errors (`data/raw_coinbase/`). After
+  cleaning: 512,401 bars (10,602 zero-volume bars dropped), 482 coin
+  segments, 9 stablecoins dropped (BUSD, DAI, GUSD, PAX, PYUSD, USD1,
+  USDS, USDT, UST). 464 coins ever eligible, 81 delisted; first day with
+  20 eligible coins 2020-09-17; median 35 coins a day.

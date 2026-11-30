@@ -44,9 +44,7 @@ def test_min_track_record_length_paper_example() -> None:
 
 
 def test_ofdr_paper_example() -> None:
-    out = szshar.ofdr(
-        SR_EX, 24, sr1=0.5, p_h1=0.05, skew=G3_EX, kurt=G4_EX
-    )
+    out = szshar.ofdr(SR_EX, 24, sr1=0.5, p_h1=0.05, skew=G3_EX, kurt=G4_EX)
     assert round(out, 3) == 0.306
 
 
@@ -111,8 +109,9 @@ def test_garch_formula_matches_simulation() -> None:
     assert D == pytest.approx(0.33)
     g = szshar.GarchFit(alpha, beta, kappa, D, True)
     formula = szshar.sr_variance_garch(sr, T, skew=0.0, g=g)
-    iid = szshar.sr_variance(sr, T, kurt=float(
-        np.mean(scipy.stats.kurtosis(y, axis=1, fisher=False))))
+    iid = szshar.sr_variance(
+        sr, T, kurt=float(np.mean(scipy.stats.kurtosis(y, axis=1, fisher=False)))
+    )
     assert mc == pytest.approx(formula, rel=0.04)
     assert abs(mc / iid - 1) > abs(mc / formula - 1)
 
@@ -145,10 +144,13 @@ def test_block_sum_bootstrap_matches_explicit_resample() -> None:
     )
     fast = szshar.bootstrap_sr(r, 5, 7.0, np.random.default_rng(10))
     for i in range(5):
-        x = np.concatenate([
-            r[(s + np.arange(n)) % 300]
-            for s, n in zip(starts[i], lengths[i]) if n > 0
-        ])
+        x = np.concatenate(
+            [
+                r[(s + np.arange(n)) % 300]
+                for s, n in zip(starts[i], lengths[i])
+                if n > 0
+            ]
+        )
         assert len(x) == 300
         assert fast[i] == pytest.approx(x.mean() / x.std(ddof=1))
 
@@ -201,9 +203,18 @@ def test_storey_pi0_uniform() -> None:
 
 
 def test_p_value_ldp_null_form_ignores_tails() -> None:
-    m = szshar.Moments(T=100, mean=0.1, std=1.0, sr=0.1, skew=-2.0,
-                       kurt=20.0, rho=0.0)
+    m = szshar.Moments(
+        T=100, mean=0.1, std=1.0, sr=0.1, skew=-2.0, kurt=20.0, rho=0.0
+    )
     p_null = szshar.p_value_ldp(m, at="null")
     assert p_null == pytest.approx(1 - scipy.stats.norm.cdf(0.1 * 10))
     # At the estimate, negative skew and fat tails raise the variance.
     assert szshar.p_value_ldp(m, at="estimate") > p_null
+
+
+def test_ofdr_no_underflow_for_huge_sr() -> None:
+    # Both tail probabilities are below 1e-300 here; the result must still
+    # be a number in [0, 1].
+    out = szshar.ofdr(0.5, 3000, sr1=0.05, p_h1=0.1)
+    assert 0.0 <= out <= 1.0
+    assert out < 1e-6

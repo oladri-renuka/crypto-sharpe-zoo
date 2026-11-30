@@ -219,3 +219,13 @@ Multiple testing, over the 264 strategies of a run:
   z-test with the bootstrap standard error of the SR,
   p = 1 - Phi(SR / sd(SR*)), same resamples and block length. No other
   test or count is changed.
+- C4 (2026-11-29, after the first full run crashed, before any result
+  was read). For strategies with a very high SR, 1 - Phi(z) rounds to 0
+  and the posterior FDR divided 0 by 0. All one-sided p-values now use
+  the normal survival function, and the posterior FDR uses log tail
+  probabilities. No p-value above 1e-15 changes. A test checks the case
+  (`test_ofdr_no_underflow_for_huge_sr`).
+- Diagnostics D1 to D3 in `docs/03-results.md` (null zoos, one-bar
+  skip, DSR without the hourly family) and the break-even and drift
+  scripts were added after the results. They are labelled as not
+  pre-registered and do not change X, Y or Z.

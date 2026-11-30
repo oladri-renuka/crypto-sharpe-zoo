@@ -23,10 +23,28 @@ _LOG = logging.getLogger(__name__)
 # Bases that are fiat currencies or gold tokens, not crypto risk assets.
 # Dollar stablecoins are found from prices (`find_stablecoins`).
 NON_CRYPTO_BASES = {
-    "EUR", "GBP", "AUD", "BRL", "TRY", "RUB", "UAH", "NGN", "BIDR", "IDRT",
-    "BKRW", "ZAR", "JPY", "MXN", "ARS", "COP", "PLN", "RON", "CZK", "PAXG",
+    "EUR",
+    "GBP",
+    "AUD",
+    "BRL",
+    "TRY",
+    "RUB",
+    "UAH",
+    "NGN",
+    "BIDR",
+    "IDRT",
+    "BKRW",
+    "ZAR",
+    "JPY",
+    "MXN",
+    "ARS",
+    "COP",
+    "PLN",
+    "RON",
+    "CZK",
+    "PAXG",
     "XAUT",
-}  # fmt: skip
+}
 # Binance leveraged tokens (BTCUP, ETHBEAR, ...) are rebalanced
 # derivatives, not coins.
 LEVERAGED_SUFFIXES = ("UP", "DOWN", "BULL", "BEAR")
@@ -60,8 +78,7 @@ def is_leveraged_token(base: str) -> bool:
         3 letters before the suffix)
     """
     return any(
-        base.endswith(s) and len(base) - len(s) >= 3
-        for s in LEVERAGED_SUFFIXES
+        base.endswith(s) and len(base) - len(s) >= 3 for s in LEVERAGED_SUFFIXES
     )
 
 
@@ -95,19 +112,25 @@ def split_segments(
             brk.loc[i] = True
             _LOG.info(
                 "%s: redenomination break at %s (ratio %.5f)",
-                base, df.loc[i, "open_time"], ratio.loc[i],
-            )  # fmt: skip
+                base,
+                df.loc[i, "open_time"],
+                ratio.loc[i],
+            )
     for i in df.index[jump]:
         _LOG.info(
             "%s: up-move break at %s (x%.1f)",
-            base, df.loc[i, "open_time"], ratio.loc[i],
-        )  # fmt: skip
+            base,
+            df.loc[i, "open_time"],
+            ratio.loc[i],
+        )
     big_drop = (ratio < 1 / MAX_UP_RATIO) & ~brk
     for i in df.index[big_drop]:
         _LOG.info(
             "%s: kept as real return at %s (x%.5f)",
-            base, df.loc[i, "open_time"], ratio.loc[i],
-        )  # fmt: skip
+            base,
+            df.loc[i, "open_time"],
+            ratio.loc[i],
+        )
     seg = brk.astype(int).cumsum()
     df["coin"] = np.where(seg > 0, base + "#" + seg.astype(str), base)
     df["ret"] = ratio - 1
@@ -130,9 +153,7 @@ def load_long(
     :return: columns `time`, `coin`, `base`, `close`, `ret`, `qvol`,
         `is_survivor`
     """
-    bar_len = pd.Timedelta(1, "D") if interval == "1d" else pd.Timedelta(
-        1, "h"
-    )
+    bar_len = pd.Timedelta(1, "D") if interval == "1d" else pd.Timedelta(1, "h")
     parts: List[pd.DataFrame] = []
     n_zero = 0
     for row in symbols.itertuples(index=False):
@@ -150,8 +171,17 @@ def load_long(
         df = split_segments(bars, row.base, bar_len)
         df["base"] = row.base
         df["is_survivor"] = row.status == "TRADING"
-        df = df[["open_time", "coin", "base", "close", "ret", "quote_volume",
-                 "is_survivor"]]  # fmt: skip
+        df = df[
+            [
+                "open_time",
+                "coin",
+                "base",
+                "close",
+                "ret",
+                "quote_volume",
+                "is_survivor",
+            ]
+        ]
         parts.append(df)
     out = pd.concat(parts, ignore_index=True)
     out = out.rename(columns={"open_time": "time", "quote_volume": "qvol"})
@@ -160,8 +190,11 @@ def load_long(
     out["base"] = out["base"].astype("category")
     _LOG.info(
         "%s: %d bars, %d coin segments, %d zero-volume bars dropped",
-        interval, len(out), out["coin"].nunique(), n_zero,
-    )  # fmt: skip
+        interval,
+        len(out),
+        out["coin"].nunique(),
+        n_zero,
+    )
     return out[["time", "coin", "base", "close", "ret", "qvol", "is_survivor"]]
 
 
@@ -272,9 +305,7 @@ def daily_eligibility(
     return out
 
 
-def build_daily(
-    long: pd.DataFrame, exclude: Optional[Set[str]] = None
-) -> Panel:
+def build_daily(long: pd.DataFrame, exclude: Optional[Set[str]] = None) -> Panel:
     """
     Build the daily panel.
 

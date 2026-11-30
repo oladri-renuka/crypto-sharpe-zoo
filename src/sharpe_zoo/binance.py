@@ -176,10 +176,10 @@ def prefetch(
     :param n_workers: parallel requests
     """
     out_dir = raw_dir / interval
-    missing = [
-        s for s in symbols if not (out_dir / f"{s}.parquet").exists()
-    ]
-    _LOG.info("%s: fetching %d of %d pairs", interval, len(missing), len(symbols))
+    missing = [s for s in symbols if not (out_dir / f"{s}.parquet").exists()]
+    _LOG.info(
+        "%s: fetching %d of %d pairs", interval, len(missing), len(symbols)
+    )
     with concurrent.futures.ThreadPoolExecutor(n_workers) as pool:
         futures = {
             pool.submit(get_klines, s, interval, raw_dir): s for s in missing

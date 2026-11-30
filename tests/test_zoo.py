@@ -14,7 +14,9 @@ import sharpe_zoo.zoo as szzoo
 def _bars(closes, start="2021-01-01", freq="D", gaps=None) -> pd.DataFrame:
     t = pd.date_range(start, periods=len(closes), freq=freq, tz="UTC")
     if gaps:
-        t = t + pd.to_timedelta(np.cumsum([gaps.get(i, 0) for i in range(len(t))]), "D")
+        t = t + pd.to_timedelta(
+            np.cumsum([gaps.get(i, 0) for i in range(len(t))]), "D"
+        )
     return pd.DataFrame(
         {"open_time": t, "close": closes, "volume": 1.0, "quote_volume": 1.0}
     )
@@ -63,7 +65,9 @@ def _panel(n_days=60, n_coins=25, seed=0) -> szpane.Panel:
 def test_eligibility_age_and_volume() -> None:
     p = _panel()
     p.qvol.iloc[:, 0] = 1e3
-    el = szpane.daily_eligibility(p.close, p.qvol, p.close.notna(), p.is_survivor)
+    el = szpane.daily_eligibility(
+        p.close, p.qvol, p.close.notna(), p.is_survivor
+    )
     # Age: first 30 days not eligible.
     assert not el["all"].iloc[29].any() and el["all"].iloc[30, 1:].all()
     # Volume below $100k never eligible.
@@ -118,7 +122,9 @@ def test_tsm_weights() -> None:
 def test_run_portfolio_hand_computed() -> None:
     # One coin long, one short, constant weights; H = 1.
     idx = pd.date_range("2021-01-01", periods=5, freq="D")
-    ret = pd.DataFrame({"A": [0, 0.1, 0.2, -0.1, 0.05], "B": [0, 0.0, 0.1, 0.1, 0.0]}, idx)
+    ret = pd.DataFrame(
+        {"A": [0, 0.1, 0.2, -0.1, 0.05], "B": [0, 0.0, 0.1, 0.1, 0.0]}, idx
+    )
     w = pd.DataFrame({"A": 1.0, "B": -1.0}, idx).astype("float32")
     w.attrs["n_valid"] = pd.Series(25, idx)
     out = szzoo.run_portfolio(w, ret, 1)

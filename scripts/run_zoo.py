@@ -30,15 +30,19 @@ def describe_universe(p: szpane.Panel, freq: str) -> pd.DataFrame:
         ever = el.any()
         n_t = el.sum(axis=1)
         start = n_t.index[(n_t >= szpane.MIN_COINS).to_numpy().argmax()]
-        rows.append({
-            "freq": freq,
-            "universe": name,
-            "coins_ever": int(ever.sum()),
-            "delisted_ever": int((ever & ~p.is_survivor.fillna(False)).sum()),
-            "first_bar_20_coins": start,
-            "median_coins_per_bar": float(n_t[n_t > 0].median()),
-            "max_coins_per_bar": int(n_t.max()),
-        })  # fmt: skip
+        rows.append(
+            {
+                "freq": freq,
+                "universe": name,
+                "coins_ever": int(ever.sum()),
+                "delisted_ever": int(
+                    (ever & ~p.is_survivor.fillna(False)).sum()
+                ),
+                "first_bar_20_coins": start,
+                "median_coins_per_bar": float(n_t[n_t > 0].median()),
+                "max_coins_per_bar": int(n_t.max()),
+            }
+        )
     return pd.DataFrame(rows)
 
 

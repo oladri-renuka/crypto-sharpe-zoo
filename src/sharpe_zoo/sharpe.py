@@ -135,6 +135,23 @@ def psr(sr: float, sr0: float, variance: float) -> float:
     return float(scipy.stats.norm.cdf((sr - sr0) / math.sqrt(variance)))
 
 
+def p_one_sided(sr: float, sr0: float, variance: float) -> float:
+    """
+    One-sided p-value of H0: SR = sr0 against SR > sr0, i.e. 1 - PSR.
+
+    Uses the normal survival function, which keeps precision for very
+    small p-values where 1 - cdf rounds to 0.
+
+    :param sr: estimated SR
+    :param sr0: SR under the null
+    :param variance: variance of the SR estimate
+    :return: p-value, NaN if the variance is not positive
+    """
+    if not variance > 0:
+        return float("nan")
+    return float(scipy.stats.norm.sf((sr - sr0) / math.sqrt(variance)))
+
+
 def min_track_record_length(
     sr: float,
     sr0: float,
@@ -168,7 +185,7 @@ def p_value_ldp(m: Moments, *, at: str = "estimate") -> float:
     """
     sr_at = m.sr if at == "estimate" else 0.0
     var = sr_variance(sr_at, m.T, skew=m.skew, kurt=m.kurt, rho=m.rho)
-    return 1 - psr(m.sr, 0.0, var)
+    return p_one_sided(m.sr, 0.0, var)
 
 
 @dataclasses.dataclass
@@ -217,9 +234,7 @@ def fit_garch(r: np.ndarray) -> GarchFit:
     return GarchFit(alpha, beta, kappa, D, res.convergence_flag == 0)
 
 
-def sr_variance_garch(
-    sr: float, T: int, *, skew: float, g: GarchFit
-) -> float:
+def sr_variance_garch(sr: float, T: int, *, skew: float, g: GarchFit) -> float:
     """
     SR variance under GARCH(1,1), formula (22) of López de Prado, Porcu,
     Zoonekynd, Engle (2026).
@@ -386,7 +401,7 @@ def p_value_bootstrap(
     sr_star = bootstrap_sr(r, n_reps, block, rng)
     if kind == "se":
         se = sr_star.std(ddof=1)
-        return float(1 - scipy.stats.norm.cdf(sr_hat / se))
+        return float(scipy.stats.norm.sf(sr_hat / se))
     # The +1 terms keep the p-value above zero (Davison, Hinkley 1997).
     n_extreme = np.sum(sr_star - sr_hat >= sr_hat)
     return float((n_extreme + 1) / (n_reps + 1))
@@ -466,9 +481,12 @@ def ofdr(
     """
     v0 = sr_variance(0.0, T, skew=skew, kurt=kurt, rho=rho)
     v1 = sr_variance(sr1, T, skew=skew, kurt=kurt, rho=rho)
-    p0 = 1 - psr(sr, 0.0, v0)
-    p1 = 1 - psr(sr, sr1, v1)
-    return p0 * (1 - p_h1) / (p0 * (1 - p_h1) + p1 * p_h1)
+    # Log tail probabilities: for a very high SR both p0 and p1 round to 0
+    # in plain floating point.
+    log_p0 = scipy.stats.norm.logsf(sr / math.sqrt(v0))
+    log_p1 = scipy.stats.norm.logsf((sr - sr1) / math.sqrt(v1))
+    odds = math.exp(log_p1 - log_p0) * p_h1 / (1 - p_h1)
+    return 1 / (1 + odds)
 
 
 def storey_pi0(p: np.ndarray, lam: float = 0.5) -> float:

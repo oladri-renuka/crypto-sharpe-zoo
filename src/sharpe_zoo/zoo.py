@@ -76,9 +76,7 @@ def all_specs() -> List[Spec]:
     for family, lbs in LOOKBACKS.items():
         freq = "1h" if family == "HREV" else "1d"
         qs = [0] if family == "TSM" else QUANTILES
-        for lb, h, u, q in itertools.product(
-            lbs, HOLDINGS[freq], UNIVERSES, qs
-        ):
+        for lb, h, u, q in itertools.product(lbs, HOLDINGS[freq], UNIVERSES, qs):
             specs.append(Spec(family, lb, h, u, q))
     return specs
 
@@ -226,5 +224,9 @@ def run_zoo(
                     if sp.universe != universe or sp.quantiles != q:
                         continue
                     out = run_portfolio(w, panel.ret, sp.holding)
-                    _LOG.info("%s: %s bars", sp.name, 0 if out is None else len(out.gross))
+                    _LOG.info(
+                        "%s: %s bars",
+                        sp.name,
+                        0 if out is None else len(out.gross),
+                    )
                     yield sp, out

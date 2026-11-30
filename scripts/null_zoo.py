@@ -47,16 +47,18 @@ def p_values(x: np.ndarray) -> tuple:
     mean = x.mean(axis=0)
     std = x.std(axis=0, ddof=1)
     sr = mean / std
-    p_naive = 1 - scipy.stats.norm.cdf(sr * np.sqrt(T))
+    p_naive = scipy.stats.norm.sf(sr * np.sqrt(T))
     skew = scipy.stats.skew(x, axis=0)
     kurt = scipy.stats.kurtosis(x, axis=0, fisher=False)
     xc = x - mean
     rho = (xc[1:] * xc[:-1]).sum(axis=0) / (xc**2).sum(axis=0)
-    var = np.array([
-        szshar.sr_variance(s, T, skew=g3, kurt=g4, rho=r)
-        for s, g3, g4, r in zip(sr, skew, kurt, rho)
-    ])  # fmt: skip
-    p_ldp = 1 - scipy.stats.norm.cdf(sr / np.sqrt(var))
+    var = np.array(
+        [
+            szshar.sr_variance(s, T, skew=g3, kurt=g4, rho=r)
+            for s, g3, g4, r in zip(sr, skew, kurt, rho)
+        ]
+    )
+    p_ldp = scipy.stats.norm.sf(sr / np.sqrt(var))
     return p_naive, p_ldp
 
 
@@ -74,6 +76,8 @@ def main() -> None:
     _LOG.info("T=%d N=%d block=%.1f", T, N, block)
     rng = np.random.default_rng(2026)
     rows = []
+    # Per-strategy count of single-test false positives across zoos.
+    hits = {"naive": np.zeros(N), "ldp": np.zeros(N)}
     for i in range(args.n_zoos):
         idx = szshar.stationary_bootstrap_indices(T, 1, block, rng)[0]
         x = x0[idx]
@@ -82,6 +86,7 @@ def main() -> None:
         for name, p in [("naive", p_naive), ("ldp", p_ldp)]:
             adj = szmult.adjust(pd.Series(p))
             row[f"{name}_raw"] = int((p < ALPHA_1S).sum())
+            hits[name] += p < ALPHA_1S
             row[f"{name}_bh"] = int(adj["fdr_bh"].sum())
             row[f"{name}_holm"] = int(adj["holm"].sum())
         rows.append(row)
@@ -90,13 +95,21 @@ def main() -> None:
     df = pd.DataFrame(rows)
     out = ROOT / "results"
     df.to_csv(out / "null_zoo.csv", index=False)
-    summ = pd.DataFrame({
-        "mean_false_positives": df.drop(columns="zoo").mean(),
-        "share_zoos_with_any": (df.drop(columns="zoo") > 0).mean(),
-        "p95_false_positives": df.drop(columns="zoo").quantile(0.95),
-    })  # fmt: skip
+    summ = pd.DataFrame(
+        {
+            "mean_false_positives": df.drop(columns="zoo").mean(),
+            "share_zoos_with_any": (df.drop(columns="zoo") > 0).mean(),
+            "p95_false_positives": df.drop(columns="zoo").quantile(0.95),
+        }
+    )
     summ.loc["expected_raw_if_exact"] = [N * ALPHA_1S, np.nan, np.nan]
     summ.to_csv(out / "null_zoo_summary.csv")
+    per = pd.DataFrame(
+        {f"size_{k}": v / args.n_zoos for k, v in hits.items()},
+        index=daily.columns,
+    )
+    per.index.name = "strategy"
+    per.to_csv(out / "null_zoo_per_strategy.csv")
     _LOG.info("\n%s", summ)
 
 

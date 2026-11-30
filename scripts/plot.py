@@ -26,18 +26,20 @@ INK2 = "#52514e"
 GRID = "#e4e3df"
 SURFACE = "#fcfcfb"
 
-plt.rcParams.update({
-    "figure.facecolor": SURFACE,
-    "axes.facecolor": SURFACE,
-    "axes.edgecolor": GRID,
-    "axes.labelcolor": INK2,
-    "xtick.color": INK2,
-    "ytick.color": INK2,
-    "text.color": INK,
-    "font.size": 9,
-    "axes.spines.top": False,
-    "axes.spines.right": False,
-})  # fmt: skip
+plt.rcParams.update(
+    {
+        "figure.facecolor": SURFACE,
+        "axes.facecolor": SURFACE,
+        "axes.edgecolor": GRID,
+        "axes.labelcolor": INK2,
+        "xtick.color": INK2,
+        "ytick.color": INK2,
+        "text.color": INK,
+        "font.size": 9,
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+    }
+)
 
 # Rows of the funnel figure: label -> summary.csv row.
 FUNNEL = [
@@ -94,10 +96,26 @@ def sr_by_family() -> None:
     y = np.arange(len(fam))
     fig, ax = plt.subplots(figsize=(6.0, 3.2), layout="constrained")
     ax.hlines(y, ma, ms, color=GRID, linewidth=2)
-    ax.scatter(ma, y, s=40, color=BLUE, zorder=3, label="All coins (with dead)",
-               edgecolor=SURFACE, linewidth=1.5)  # fmt: skip
-    ax.scatter(ms, y, s=40, color=ORANGE, zorder=3, label="Survivors only",
-               edgecolor=SURFACE, linewidth=1.5)  # fmt: skip
+    ax.scatter(
+        ma,
+        y,
+        s=40,
+        color=BLUE,
+        zorder=3,
+        label="All coins (with dead)",
+        edgecolor=SURFACE,
+        linewidth=1.5,
+    )
+    ax.scatter(
+        ms,
+        y,
+        s=40,
+        color=ORANGE,
+        zorder=3,
+        label="Survivors only",
+        edgecolor=SURFACE,
+        linewidth=1.5,
+    )
     ax.axvline(0, color=INK2, linewidth=0.8)
     ax.set_yticks(y, fam)
     ax.invert_yaxis()
@@ -134,15 +152,24 @@ def null_zoo() -> None:
     for yi, v in zip(y, vals):
         ax.text(v + 0.1, yi, f"{v:.1f}", va="center", fontsize=8, color=INK)
     ax.axvline(exp, color=INK2, linewidth=1, linestyle=":")
-    ax.text(exp, len(rows) - 0.4, f" {exp:.1f} expected by chance alone",
-            fontsize=8, color=INK2, va="bottom")  # fmt: skip
+    ax.text(
+        exp,
+        len(rows) - 0.4,
+        f" {exp:.1f}: single test, if exact",
+        fontsize=8,
+        color=INK2,
+        va="bottom",
+    )
     ax.set_yticks(y, [lab for lab, _ in rows])
     ax.invert_yaxis()
     ax.set_xlabel("Average false discoveries per zoo (every true SR = 0)")
     ax.xaxis.grid(True, color=GRID, linewidth=0.8)
     ax.set_axisbelow(True)
-    ax.set_title("False positives on null zoos built from the real returns",
-                 loc="left")  # fmt: skip
+    ax.set_title(
+        "False positives on null zoos built from the real returns\n"
+        "(with BH or Holm the target is close to 0)",
+        loc="left",
+    )
     fig.savefig(RES / "fig_null_zoo.png", dpi=200)
     plt.close(fig)
 

@@ -57,7 +57,7 @@ def test_one(args: tuple) -> Dict:
         "kurt": m.kurt,
         "rho": m.rho,
         "t_naive": szshar.naive_t(m),
-        "p_naive": 1 - scipy.stats.norm.cdf(szshar.naive_t(m)),
+        "p_naive": float(scipy.stats.norm.sf(szshar.naive_t(m))),
         "p_ldp": szshar.p_value_ldp(m, at="estimate"),
         "p_ldp_null": szshar.p_value_ldp(m, at="null"),
         "garch_alpha": g.alpha,
@@ -65,14 +65,18 @@ def test_one(args: tuple) -> Dict:
         "garch_kappa": g.kappa,
         "garch_D": g.D,
         "garch_converged": g.converged,
-        "p_garch": 1 - szshar.psr(m.sr, 0.0, var_g) if var_g == var_g else np.nan,
+        "p_garch": szshar.p_one_sided(m.sr, 0.0, var_g)
+        if var_g == var_g
+        else np.nan,
         "block": block,
-        "p_boot": szshar.p_value_bootstrap(r, n_reps=n_reps, seed=seed, block=block),
+        "p_boot": szshar.p_value_bootstrap(
+            r, n_reps=n_reps, seed=seed, block=block
+        ),
         # Same resamples (same seed); docs/01 C3.
         "p_boot_se": szshar.p_value_bootstrap(
             r, n_reps=n_reps, seed=seed, block=block, kind="se"
         ),
-    }  # fmt: skip
+    }
     return row
 
 
@@ -131,7 +135,7 @@ def joint_tests(daily: pd.DataFrame, n_reps: int) -> Dict:
         "dsr_k_eff": szshar.deflated_sr(m_best, k_eff, v),
         "emax_sr_ann_k_all": szshar.expected_max_sr(len(sr), v) * math.sqrt(365),
         "emax_sr_ann_k_eff": szshar.expected_max_sr(k_eff, v) * math.sqrt(365),
-    }  # fmt: skip
+    }
 
 
 def posterior_fdr(daily: pd.DataFrame, pi0: float) -> pd.DataFrame:
@@ -144,12 +148,20 @@ def posterior_fdr(daily: pd.DataFrame, pi0: float) -> pd.DataFrame:
         m = szshar.get_moments(daily[c].to_numpy())
         rows[c] = {
             f"ofdr_{k}": (
-                szshar.ofdr(m.sr, m.T, sr1=SR1_DAILY, p_h1=p, skew=m.skew,
-                            kurt=m.kurt, rho=m.rho)
-                if p > 0 else 1.0
+                szshar.ofdr(
+                    m.sr,
+                    m.T,
+                    sr1=SR1_DAILY,
+                    p_h1=p,
+                    skew=m.skew,
+                    kurt=m.kurt,
+                    rho=m.rho,
+                )
+                if p > 0
+                else 1.0
             )
             for k, p in priors.items()
-        }  # fmt: skip
+        }
     return pd.DataFrame(rows).T
 
 
@@ -203,11 +215,13 @@ def analyze_set(tag: str, kind: str, n_reps: int, pool) -> tuple:
         "boot_se_bh": int(tab["p_boot_se_bh"].sum()),
         "boot_se_holm": int(tab["p_boot_se_holm"].sum()),
         "n_garch_D_le0": int((tab["garch_D"] <= 0).sum()),
-        "n_garch_D_le0_1h": int(((tab["garch_D"] <= 0) & (tab["freq"] == "1h")).sum()),
+        "n_garch_D_le0_1h": int(
+            ((tab["garch_D"] <= 0) & (tab["freq"] == "1h")).sum()
+        ),
         "n_1h": int((tab["freq"] == "1h").sum()),
         "pi0_storey": pi0,
         **{k: v for k, v in joint.items() if k != "stepm"},
-    }  # fmt: skip
+    }
     return tab, summary
 
 

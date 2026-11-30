@@ -1,0 +1,8 @@
+,mean_false_positives,share_zoos_with_any,p95_false_positives
+naive_raw,17.266,0.794,55.0
+naive_bh,7.934,0.35,37.0
+naive_holm,5.284,0.338,29.0
+ldp_raw,16.014,0.766,55.049999999999955
+ldp_bh,5.842,0.242,36.0
+ldp_holm,3.34,0.22,26.0
+expected_raw_if_exact,6.6000000000000005,,

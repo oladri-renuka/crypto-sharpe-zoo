@@ -96,20 +96,35 @@ def bootstrap_tests(
     losses = -daily.to_numpy()
     bench = np.zeros(len(daily))
     rc = arch.bootstrap.SPA(
-        bench, losses, reps=n_reps, block_size=max(1, int(round(block))),
-        bootstrap="stationary", studentize=False, seed=seed,
-    )  # fmt: skip
+        bench,
+        losses,
+        reps=n_reps,
+        block_size=max(1, int(round(block))),
+        bootstrap="stationary",
+        studentize=False,
+        seed=seed,
+    )
     rc.compute()
     spa = arch.bootstrap.SPA(
-        bench, losses, reps=n_reps, block_size=max(1, int(round(block))),
-        bootstrap="stationary", studentize=True, seed=seed,
-    )  # fmt: skip
+        bench,
+        losses,
+        reps=n_reps,
+        block_size=max(1, int(round(block))),
+        bootstrap="stationary",
+        studentize=True,
+        seed=seed,
+    )
     spa.compute()
     stepm = arch.bootstrap.StepM(
-        bench, pd.DataFrame(losses, columns=daily.columns),
-        size=alpha / 2, reps=n_reps, block_size=max(1, int(round(block))),
-        bootstrap="stationary", studentize=True, seed=seed,
-    )  # fmt: skip
+        bench,
+        pd.DataFrame(losses, columns=daily.columns),
+        size=alpha / 2,
+        reps=n_reps,
+        block_size=max(1, int(round(block))),
+        bootstrap="stationary",
+        studentize=True,
+        seed=seed,
+    )
     stepm.compute()
     return BootstrapResults(
         reality_check_p=float(rc.pvalues["upper"]),

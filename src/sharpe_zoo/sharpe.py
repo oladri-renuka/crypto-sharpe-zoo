@@ -32,6 +32,7 @@ from typing import Optional
 
 import arch
 import arch.bootstrap
+import arch.covariance.kernel
 import numpy as np
 import scipy.stats
 
@@ -405,6 +406,99 @@ def p_value_bootstrap(
     # The +1 terms keep the p-value above zero (Davison, Hinkley 1997).
     n_extreme = np.sum(sr_star - sr_hat >= sr_hat)
     return float((n_extreme + 1) / (n_reps + 1))
+
+
+def long_run_variance(x: np.ndarray) -> float:
+    """
+    Long-run variance of a series: Bartlett (Newey-West) kernel with the
+    Newey-West (1994) automatic bandwidth, from `arch.covariance.kernel`.
+
+    :param x: series (centered inside)
+    :return: long-run variance
+    """
+    k = arch.covariance.kernel.Bartlett(np.asarray(x, dtype=float))
+    return float(k.cov.long_run[0, 0])
+
+
+def p_value_hac(r: np.ndarray) -> tuple:
+    """
+    One-sided p-value of H0: SR = 0 with the long-run (HAC) variance of
+    López de Prado and Porcu (2026), "On the Asymptotic Distribution of
+    the Sharpe Ratio under Weak Dependence and Non-Gaussian Returns",
+    SSRN 6738258, eqs. (4), (10), (11).
+
+    V = grad' Omega grad, Omega the long-run covariance of
+    u_t = (R_t - mu, (R_t - mu)^2 - sigma^2), grad = (1 / sigma,
+    -mu / (2 sigma^3)). Equivalently V is the long-run variance of the
+    influence series grad' u_t, used here. No AR(1) or GARCH model is
+    assumed. Not pre-registered (docs/01, C5).
+
+    :param r: returns
+    :return: (z-statistic, p-value, V)
+    """
+    r = np.asarray(r, dtype=float)
+    T = len(r)
+    mu = r.mean()
+    x = r - mu
+    # Method-of-moments variance (divide by T), as in the paper's eq. (2).
+    s2 = np.mean(x**2)
+    s = math.sqrt(s2)
+    infl = x / s - mu / (2 * s**3) * (x**2 - s2)
+    V = long_run_variance(infl)
+    z = (mu / s) * math.sqrt(T) / math.sqrt(V)
+    return z, float(scipy.stats.norm.sf(z)), V
+
+
+def p_value_fractional(r: np.ndarray, p: float) -> tuple:
+    """
+    One-sided p-value of H0: SR_p = 0 for the fractional signal-to-noise
+    ratio SR_p = mu / (E|R - mu|^p)^(1/p) of López de Prado, Porcu,
+    Zoonekynd, Engle (2026), SSRN 6568702, Section 6, Theorem 6.2.
+
+    The paper's remedy when the fourth moment is infinite: for 1 < p < 2
+    the scale needs only E|R|^(2p) < infinity. V_p = grad' B Sigma B'
+    grad (eqs. 6.4, 6.5), computed as the long-run variance of the
+    influence series
+    m^(-1/p) X_t - mu / p m^(-1/p - 1) (|X_t|^p - m_p - q_p X_t),
+    with X = R - mu and q_p = E[p X |X|^(p-2)] (the centering term of
+    eq. 6.3). SR_p = 0 exactly when the mean is 0, so it tests the same
+    null as the Sharpe ratio with a scale less driven by extremes. Not
+    pre-registered (docs/01, C5).
+
+    :param r: returns
+    :param p: exponent in (1, 2]; p = 2 gives `p_value_hac`
+    :return: (SR_p, z-statistic, p-value)
+    """
+    r = np.asarray(r, dtype=float)
+    T = len(r)
+    mu = r.mean()
+    x = r - mu
+    ax = np.abs(x)
+    m = np.mean(ax**p)
+    q = np.mean(p * x * ax ** (p - 2)) if p != 2 else 0.0
+    a1 = m ** (-1 / p)
+    a2 = -mu / p * m ** (-1 / p - 1)
+    infl = a1 * x + a2 * (ax**p - m - q * x)
+    V = long_run_variance(infl)
+    sr_p = mu / m ** (1 / p)
+    z = sr_p * math.sqrt(T) / math.sqrt(V)
+    return sr_p, z, float(scipy.stats.norm.sf(z))
+
+
+def hill_tail_index(r: np.ndarray, frac: float = 0.05) -> float:
+    """
+    Hill estimator of the tail index of |R - mean|, using the largest
+    `frac` share of observations (same 5% choice as the 2026 paper's
+    code, `estimate_tail_index`).
+
+    :param r: returns
+    :param frac: share of observations in the tail
+    :return: tail index (a finite fourth moment needs more than 4)
+    """
+    a = np.sort(np.abs(np.asarray(r) - np.mean(r)))[::-1]
+    k = max(int(frac * len(a)), 2)
+    top = a[:k]
+    return float(1 / np.mean(np.log(top / top[-1])))
 
 
 def expected_max_sr(n_trials: float, variance: float) -> float:

@@ -229,3 +229,12 @@ Multiple testing, over the 264 strategies of a run:
   skip, DSR without the hourly family) and the break-even and drift
   scripts were added after the results. They are labelled as not
   pre-registered and do not change X, Y or Z.
+- C5 (2026-11-30, after all results; the full texts of SSRN 6568702,
+  6738258 and 6450418 were obtained). Added, labelled as not
+  pre-registered: the Newey-West Sharpe test (López de Prado and Porcu
+  2026, eq. 10), the fractional Sharpe test (López de Prado, Porcu,
+  Zoonekynd, Engle 2026, Section 6), and the selected-strategy search-
+  adjusted FDR (López de Prado and Fabozzi 2026, Section 7). Formula
+  (22) of the code is equation (4.15) of the paper and matches term by
+  term. X, Y and Z are unchanged. A second pre-registration for the
+  Coinbase and spread tests is `docs/05-validation.preregistered.md`.

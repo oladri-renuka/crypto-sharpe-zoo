@@ -218,3 +218,49 @@ def test_ofdr_no_underflow_for_huge_sr() -> None:
     out = szshar.ofdr(0.5, 3000, sr1=0.05, p_h1=0.1)
     assert 0.0 <= out <= 1.0
     assert out < 1e-6
+
+
+def test_hac_iid_normal_matches_mertens() -> None:
+    # iid normal returns: V = 1 + SR^2 / 2 (both 2026 papers' benchmark).
+    rng = np.random.default_rng(12)
+    r = rng.standard_normal(200000) * 0.01 + 0.002
+    _, _, V = szshar.p_value_hac(r)
+    sr = r.mean() / r.std()
+    assert V == pytest.approx(1 + sr**2 / 2, rel=0.03)
+
+
+def test_hac_catches_autocorrelation() -> None:
+    # AR(1) with rho = 0.5 and mean 0: V = (1 + rho) / (1 - rho) = 3.
+    rng = np.random.default_rng(13)
+    e = rng.standard_normal(200000)
+    x = np.empty_like(e)
+    x[0] = e[0]
+    for t in range(1, len(e)):
+        x[t] = 0.5 * x[t - 1] + e[t]
+    _, _, V = szshar.p_value_hac(x)
+    assert V == pytest.approx(3.0, rel=0.08)
+
+
+def test_fractional_p2_equals_hac() -> None:
+    r = np.random.default_rng(14).standard_t(5, 3000) * 0.02 + 0.003
+    _, z_p, p_p = szshar.p_value_fractional(r, 2.0)
+    z_h, p_h, _ = szshar.p_value_hac(r)
+    assert z_p == pytest.approx(z_h, rel=1e-9)
+    assert p_p == pytest.approx(p_h, rel=1e-9)
+
+
+def test_fractional_size_under_infinite_fourth_moment() -> None:
+    # Student t with 3 degrees of freedom: finite variance, infinite fourth
+    # moment. True mean 0: the p = 1.25 test rejects about 2.5% of the time.
+    rng = np.random.default_rng(15)
+    rej = sum(
+        szshar.p_value_fractional(rng.standard_t(3, 2000), 1.25)[2] < 0.025
+        for _ in range(400)
+    )
+    assert rej / 400 < 0.05
+
+
+def test_hill_tail_index_student_t() -> None:
+    # Student t with nu degrees of freedom has tail index nu.
+    r = np.random.default_rng(16).standard_t(3, 400000)
+    assert szshar.hill_tail_index(r, frac=0.01) == pytest.approx(3.0, rel=0.1)

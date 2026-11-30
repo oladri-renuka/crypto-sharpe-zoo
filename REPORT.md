@@ -316,6 +316,11 @@ Pre-registered before their data (`docs/05`); results in
 
 ## 8. Limits and next steps
 
+- **GARCH fits depend on the machine.** A full rerun in Docker
+  (Linux, OpenBLAS) reproduces every number to 1e-12 except the GARCH
+  fits: 1 to 4 hourly fits per run move by more than 1% in alpha, and
+  one strategy crosses D = 0 (182 vs 183 on survivors after costs). No
+  headline count changes (`docs/06-reproducibility.md`).
 - **Borrowing.** The short legs need margin or futures; borrowing cost
   is not included. Spreads and the 10 bp fee are.
 - **Spread estimates.** EDGE is about twice the instant quoted spread on

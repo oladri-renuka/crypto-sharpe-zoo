@@ -55,6 +55,7 @@ Validation, written down before its data (`docs/05`):
 | `docs/01-preregistration.md` | Zoo, tests, headline numbers and predictions, committed before any price data; changes C1 to C3 logged |
 | `docs/02-data.md` | Source, cleaning counts, universes, limits |
 | `docs/03-results.md` | Every test in every run, predictions, diagnostics (D1 to D3), paper methods, spread and Coinbase results |
+| `docs/06-reproducibility.md` | Full run in Docker: 27 of 32 result files identical; GARCH fits differ across machines |
 | `docs/05-validation.preregistered.md` | Coinbase and spread-cost predictions, committed before that data |
 | `docs/paper/` | Full texts of the three 2026 papers (local only, not in git: copyrighted; get them from SSRN 6568702, 6738258, 6450418) |
 | `src/sharpe_zoo/binance.py` | Download every USDT pair, delisted included, daily and hourly |

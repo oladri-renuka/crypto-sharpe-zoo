@@ -31,8 +31,17 @@ def compare(a: pd.DataFrame, b: pd.DataFrame, rtol: float) -> str:
             if not np.allclose(xn, yn, rtol=rtol, atol=1e-12, equal_nan=True):
                 d = np.nanmax(np.abs(xn - yn) / np.maximum(np.abs(xn), 1e-12))
                 return f"{col}: max relative difference {d:.2e}"
-        elif not x.astype(str).equals(y.astype(str)):
-            return f"{col}: text differs"
+        else:
+            # Mixed columns (numbers and names, as in summary tables):
+            # numbers compared numerically, text exactly, cell by cell.
+            for u, v in zip(x, y):
+                fu = pd.to_numeric(pd.Series([u]), errors="coerce").iloc[0]
+                fv = pd.to_numeric(pd.Series([v]), errors="coerce").iloc[0]
+                if pd.notna(fu) and pd.notna(fv):
+                    if not np.isclose(fu, fv, rtol=rtol, atol=1e-12):
+                        return f"{col}: {u} vs {v}"
+                elif str(u) != str(v):
+                    return f"{col}: text {u} vs {v}"
     return ""
 
 

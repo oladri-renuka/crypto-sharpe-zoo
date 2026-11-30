@@ -7,10 +7,10 @@ Every step ran: 50 tests passed, panels and 264 strategies, all tests,
 diagnostics, paper methods, spread costs, Coinbase, figures. Exit code 0.
 
 Comparison with the local run (`scripts/compare_results.py`, output in
-`results/docker_comparison.txt`): 26 of 32 result files identical to a
+`results/docker_comparison.txt`): 27 of 32 result files identical to a
 relative tolerance of 1e-9.
 
-The 6 others differ only through the GARCH fits:
+The 5 others differ only through the GARCH fits:
 - Every other number (returns, SRs, skewness, kurtosis, autocorrelation,
   block lengths, all p-values of tests 1, 2 and 4, posterior FDRs, null
   zoos, paper methods, spread costs, Coinbase) agrees to a relative

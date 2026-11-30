@@ -86,4 +86,10 @@ Method:
 
 ## Changes
 
-(none yet)
+- S-C1 (2026-11-30, after a crash of the first spread run and before
+  any strategy result with spread costs): a coin with no EDGE estimate
+  on any day would have traded for free. Such coins get that day's
+  median spread across coins. The count is in `logs/spread_costs.log`.
+  The estimator check (EDGE vs quoted spreads) had already printed:
+  rank correlation 0.47 over 499 pairs, median EDGE 29.1 bp vs median
+  quoted 13.8 bp. Costs are not rescaled to the quotes.

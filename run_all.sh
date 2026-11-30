@@ -20,6 +20,12 @@ echo "== Diagnostics added after the results (not pre-registered)"
 "$PY" scripts/diag_dsr.py > logs/diag_dsr.log 2>&1
 "$PY" scripts/diag_breakeven.py > logs/diag_breakeven.log 2>&1
 "$PY" scripts/diag_drift.py > logs/diag_drift.log 2>&1
+echo "== Methods from the full 2026 papers (not pre-registered, docs/01 C5)"
+"$PY" scripts/paper_tests.py > logs/paper_tests.log 2>&1
+echo "== Validation (pre-registered in docs/05): spreads and Coinbase"
+"$PY" scripts/download_validation.py > logs/download_validation.log 2>&1
+"$PY" scripts/spread_costs.py > logs/spread_costs.log 2>&1
+"$PY" scripts/coinbase_validation.py > logs/coinbase_validation.log 2>&1
 echo "== Figures"
 "$PY" scripts/plot.py > logs/plot.log 2>&1
 echo "Done. See results/ and REPORT.md"

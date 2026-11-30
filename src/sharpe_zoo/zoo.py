@@ -194,6 +194,33 @@ def run_portfolio(
     )
 
 
+def coin_level_cost(
+    weights: pd.DataFrame,
+    holding: int,
+    cost_per_unit: pd.DataFrame,
+    index: pd.Index,
+) -> pd.Series:
+    """
+    Trading cost when each coin has its own cost per unit traded
+    (docs/05, part B): sum over coins of |change in held weight| x cost.
+    Uses the same held weights and timing as `run_portfolio`, and returns
+    the cost on the bars of `index` (its `gross` index).
+
+    :param weights: formation weights from `formation_weights`
+    :param holding: holding period H in bars
+    :param cost_per_unit: bar x coin cost of trading one unit (e.g.
+        spread / 2 + fee), known at the trade
+    :param index: bars on which the strategy's returns are measured
+    :return: cost per bar
+    """
+    w_eff = weights.rolling(holding, min_periods=1).sum() / holding
+    dw = w_eff.diff().abs()
+    dw.iloc[0] = w_eff.iloc[0].abs()
+    cost = (dw * cost_per_unit.reindex_like(dw)).sum(axis=1)
+    # Charged in the bar after the trade, as in `run_portfolio`.
+    return cost.shift(1).reindex(index)
+
+
 def run_zoo(
     panels: Dict[str, szpane.Panel],
     specs: List[Spec],

@@ -1,0 +1,16 @@
+,0
+V1_selected_sr_ann,1.9025340601102518
+V1_selected_p,6.011350394539219e-07
+V1_holds,True
+V2_n_positive_of_12,12
+V2_n_holm_of_12,10
+V2_holds,True
+V3_n_vol_lower_of_7,0
+V3_holds,False
+V4_mean_sr_binance,1.5526450044017954
+V4_mean_sr_coinbase,1.673205955641837
+V4_holds,False
+V5_max_posterior,6.418529060012268e-05
+V5_holds,True
+coinbase_daily_naive_pass_all_net,64
+coinbase_daily_naive_pass_all_gross,75

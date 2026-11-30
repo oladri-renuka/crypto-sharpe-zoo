@@ -57,8 +57,10 @@ def q_independent(c: float, K: int, pi0: float, delta: float) -> float:
         lambda x: K * pi0 * _PHI(x) * G(x) ** (K - 1), c, np.inf
     )[0]
     # 1 - G(c)^K via logs, for large c.
-    log_g = math.log(G(c)) if G(c) < 1 else math.log1p(
-        -(pi0 * _SF(c) + (1 - pi0) * _SF(c - delta))
+    log_g = (
+        math.log(G(c))
+        if G(c) < 1
+        else math.log1p(-(pi0 * _SF(c) + (1 - pi0) * _SF(c - delta)))
     )
     return num / -math.expm1(K * log_g)
 
@@ -159,9 +161,7 @@ def threshold(q_fn, q: float, lo: float = -2.0, hi: float = 8.0) -> float:
     return float(scipy.optimize.brentq(lambda c: q_fn(c) - q, lo, hi))
 
 
-def validation_update(
-    r_d: float, y: float, delta_v: float
-) -> float:
+def validation_update(r_d: float, y: float, delta_v: float) -> float:
     """
     Update a selected strategy's null probability with an independent
     validation score y (eq. 52). Validation score is N(0, 1) under the

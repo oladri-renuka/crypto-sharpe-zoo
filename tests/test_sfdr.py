@@ -43,9 +43,13 @@ def test_family_level_k10() -> None:
 
 @pytest.mark.parametrize(
     "rho, fdr, c10",
-    [(0.0, 0.7832, 3.1065), (0.5, 0.6976, 3.2300), (0.9, 0.5625, 3.1361),
-     (1.0, 0.4133, 2.7865)],
-)  # fmt: skip
+    [
+        (0.0, 0.7832, 3.1065),
+        (0.5, 0.6976, 3.2300),
+        (0.9, 0.5625, 3.1361),
+        (1.0, 0.4133, 2.7865),
+    ],
+)
 def test_table6(rho, fdr, c10) -> None:
     assert szsfdr.q_shared(C, 10, P0, D, rho) == pytest.approx(fdr, abs=5e-5)
     c = szsfdr.threshold(lambda x: szsfdr.q_shared(x, 10, P0, D, rho), 0.10)

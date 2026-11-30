@@ -200,3 +200,79 @@ def _write_atomic(path: pathlib.Path, data: bytes) -> None:
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_bytes(data)
     tmp.replace(path)
+
+
+def get_ohlc_daily(symbol: str, raw_dir: pathlib.Path) -> pd.DataFrame:
+    """
+    Get the full daily open/high/low/close history of one pair up to `END`,
+    cached as parquet in `raw_dir/1d_ohlc`. Used for spread estimates
+    (docs/05); the main panels use `get_klines`.
+
+    :param symbol: e.g. "LUNAUSDT"
+    :param raw_dir: directory for the raw cache
+    :return: columns `open_time` (UTC), `open`, `high`, `low`, `close`,
+        `quote_volume`
+    """
+    out_dir = raw_dir / "1d_ohlc"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = out_dir / f"{symbol}.parquet"
+    if path.exists():
+        return pd.read_parquet(path)
+    end_ms = int(END.timestamp() * 1000) - 1
+    start_ms = 0
+    rows: List[list] = []
+    while True:
+        batch = _get_json(
+            f"{BASE_URL}/klines",
+            {
+                "symbol": symbol,
+                "interval": "1d",
+                "startTime": start_ms,
+                "endTime": end_ms,
+                "limit": _LIMIT,
+            },
+        )
+        time.sleep(_SLEEP_SEC)
+        rows.extend(batch)
+        if len(batch) < _LIMIT:
+            break
+        start_ms = batch[-1][0] + 1
+    df = pd.DataFrame(rows, columns=KLINE_COLUMNS)
+    df["open_time"] = pd.to_datetime(df["open_time"], unit="ms", utc=True)
+    cols = ["open", "high", "low", "close", "quote_volume"]
+    for col in cols:
+        df[col] = df[col].astype(float)
+    df = df[["open_time"] + cols]
+    tmp = path.with_suffix(".parquet.tmp")
+    df.to_parquet(tmp, index=False)
+    tmp.replace(path)
+    return df
+
+
+def get_book_ticker(raw_dir: pathlib.Path) -> pd.DataFrame:
+    """
+    Snapshot of the best bid and ask of every listed pair
+    (`/api/v3/ticker/bookTicker`), cached with its fetch time. Used only
+    to check the spread estimator (docs/05).
+
+    :param raw_dir: directory for the raw cache
+    :return: columns `symbol`, `bid`, `ask`, `spread` (ask / mid - bid /
+        mid), and the fetch time in `attrs["fetched"]`
+    """
+    path = raw_dir / "bookTicker.json"
+    if not path.exists():
+        data = {
+            "fetched": pd.Timestamp.now(tz="UTC").isoformat(),
+            "rows": _get_json(f"{BASE_URL}/ticker/bookTicker", {}),
+        }
+        _write_atomic(path, json.dumps(data).encode())
+    data = json.loads(path.read_text())
+    df = pd.DataFrame(data["rows"])
+    df["bid"] = df["bidPrice"].astype(float)
+    df["ask"] = df["askPrice"].astype(float)
+    df = df[(df["bid"] > 0) & (df["ask"] > 0)]
+    mid = (df["bid"] + df["ask"]) / 2
+    df["spread"] = (df["ask"] - df["bid"]) / mid
+    out = df[["symbol", "bid", "ask", "spread"]].reset_index(drop=True)
+    out.attrs["fetched"] = data["fetched"]
+    return out

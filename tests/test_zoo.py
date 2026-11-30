@@ -164,3 +164,15 @@ def test_signal_directions() -> None:
     vol = szzoo.compute_signal("VOL", 7, p)
     # Long low volatility: the signal is minus the std.
     assert (vol.dropna() <= 0).all().all()
+
+
+def test_coin_level_cost_matches_flat_cost() -> None:
+    # With the same cost for every coin, the coin-level cost equals the
+    # flat cost x turnover of run_portfolio.
+    p = _panel()
+    sig = szzoo.compute_signal("MOM", 7, p)
+    w = szzoo.formation_weights(sig, p.eligible["all"], 5)
+    out = szzoo.run_portfolio(w, p.ret, 7)
+    flat = pd.DataFrame(szzoo.COST_PER_TURNOVER, p.ret.index, p.ret.columns)
+    cost = szzoo.coin_level_cost(w, 7, flat, out.gross.index)
+    assert np.allclose(out.gross - cost, out.net, atol=1e-7)

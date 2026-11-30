@@ -1,4 +1,6 @@
 data/
 .venv/
 logs/
+logs_docker/
+results_docker/
 .pytest_cache/

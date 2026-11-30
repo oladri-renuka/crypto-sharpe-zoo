@@ -188,6 +188,8 @@ def analyze_set(tag: str, kind: str, n_reps: int, pool) -> tuple:
         "N": len(tab),
         "X_naive": int(tab["pass_naive"].sum()),
         "naive_bh": int(tab["p_naive_bh"].sum()),
+        # Harvey, Liu, Zhu (2016) hurdle, for reference.
+        "naive_t3": int((tab["t_naive"] > 3).sum()),
         "ldp_raw": int(tab["p_ldp_raw"].sum()),
         "ldp_null_raw": int(tab["p_ldp_null_raw"].sum()),
         "garch_raw": int(tab["p_garch_raw"].sum()),

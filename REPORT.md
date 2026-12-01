@@ -6,7 +6,8 @@ López de Prado and co-authors (2025, 2026).
 
 Renuka Oladri, 2026-11-29, validation added 2026-11-30. Plans
 committed before their data (`docs/01-preregistration.md`, commit
-2caa341; `docs/05-validation.preregistered.md`, commit 778e590).
+ed6e05a, 2026-11-29 18:42 EST; `docs/05-validation.preregistered.md`, commit
+a0b8592, 2026-11-30 11:42 EST).
 
 ## Summary
 
